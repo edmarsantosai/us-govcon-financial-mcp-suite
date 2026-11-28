@@ -1,0 +1,165 @@
+{
+  "name": "GovCon Full Intelligence Pipeline (RFP Radar + Competitor Intel + SEC EDGAR)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [1],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "a1e2c3d4-0001-4a1a-9b1a-000000000001",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/edmarsantos~us-gov-rfp-grant-radar/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "YOUR_APIFY_TOKEN" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"keywords\": \"cybersecurity\",\n  \"sources\": [\"sam_gov\", \"grants_gov\"],\n  \"daysBack\": 7,\n  \"maxResults\": 25\n}",
+        "options": {}
+      },
+      "id": "a1e2c3d4-0002-4a1a-9b1a-000000000002",
+      "name": "1. Find Open RFPs & Grants",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/edmarsantos~us-gov-award-competitor-intel/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "YOUR_APIFY_TOKEN" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"keywords\": \"cybersecurity\",\n  \"awardCategory\": \"all\",\n  \"maxResults\": 25\n}",
+        "options": {}
+      },
+      "id": "a1e2c3d4-0003-4a1a-9b1a-000000000003",
+      "name": "2. Find Competitor Awards",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/edmarsantos~sec-edgar-filings-mcp/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "YOUR_APIFY_TOKEN" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tickers\": \"PLTR, LDOS, BAH\",\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"maxFilingsPerCompany\": 5\n}",
+        "options": {}
+      },
+      "id": "a1e2c3d4-0004-4a1a-9b1a-000000000004",
+      "name": "3. Check Competitor SEC Filings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 400],
+      "notes": "Replace the 'tickers' field with the public competitors you track. Map competitor names found in Node 2 to their stock tickers here."
+    },
+    {
+      "parameters": {
+        "jsCode": "const rfps = $('1. Find Open RFPs & Grants').all().map(i => i.json);\nconst awards = $('2. Find Competitor Awards').all().map(i => i.json);\nconst filings = $('3. Check Competitor SEC Filings').all().map(i => i.json);\n\nconst lines = [];\nlines.push(`🇺🇸 *GovCon Weekly Intelligence Digest*`);\nlines.push(``);\nlines.push(`*New open RFPs/Grants:* ${rfps.length}`);\nrfps.slice(0, 5).forEach(r => lines.push(`• ${r.title} (${r.agency || r.source}) — due ${r.responseDeadline || 'n/a'}`));\nlines.push(``);\nlines.push(`*Competitor awards found:* ${awards.length}`);\nawards.slice(0, 5).forEach(a => lines.push(`• ${a.recipientName || a.recipient} — $${a.amount || a.awardAmount || 'n/a'} (${a.agency || ''})`));\nlines.push(``);\nlines.push(`*New SEC filings (tracked competitors):* ${filings.length}`);\nfilings.slice(0, 5).forEach(f => lines.push(`• ${f.ticker || f.companyName} — ${f.formType || f.form} filed ${f.filingDate}`));\n\nreturn [{ json: { summaryText: lines.join('\\n'), rfpCount: rfps.length, awardCount: awards.length, filingCount: filings.length } }];"
+      },
+      "id": "a1e2c3d4-0005-4a1a-9b1a-000000000005",
+      "name": "Build Intelligence Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "govcon-alerts"
+        },
+        "text": "={{ $json.summaryText }}",
+        "otherOptions": {}
+      },
+      "id": "a1e2c3d4-0006-4a1a-9b1a-000000000006",
+      "name": "Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1340, 320],
+      "credentials": {
+        "slackApi": { "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID", "name": "Slack account" }
+      },
+      "notes": "Optional. Delete this node if you only want email alerts."
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@yourdomain.com",
+        "toEmail": "you@yourdomain.com",
+        "subject": "=GovCon Weekly Intelligence Digest ({{ $json.rfpCount }} RFPs · {{ $json.awardCount }} awards · {{ $json.filingCount }} filings)",
+        "text": "={{ $json.summaryText }}",
+        "options": {}
+      },
+      "id": "a1e2c3d4-0007-4a1a-9b1a-000000000007",
+      "name": "Email Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1340, 480],
+      "credentials": {
+        "smtp": { "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID", "name": "SMTP account" }
+      },
+      "notes": "Optional. Delete this node if you only want Slack alerts."
+    }
+  ],
+  "connections": {
+    "Weekly Schedule": {
+      "main": [[{ "node": "1. Find Open RFPs & Grants", "type": "main", "index": 0 }]]
+    },
+    "1. Find Open RFPs & Grants": {
+      "main": [[{ "node": "2. Find Competitor Awards", "type": "main", "index": 0 }]]
+    },
+    "2. Find Competitor Awards": {
+      "main": [[{ "node": "3. Check Competitor SEC Filings", "type": "main", "index": 0 }]]
+    },
+    "3. Check Competitor SEC Filings": {
+      "main": [[{ "node": "Build Intelligence Summary", "type": "main", "index": 0 }]]
+    },
+    "Build Intelligence Summary": {
+      "main": [
+        [
+          { "node": "Slack Alert", "type": "main", "index": 0 },
+          { "node": "Email Alert", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "instructions": "Replace 'YOUR_APIFY_TOKEN' in all three 'Call Apify Actor' nodes, set the tickers you want tracked in Node 3, configure your Slack/email credentials, then delete whichever alert node you don't need. Each Apify node can be swapped for an MCP tool call instead of a raw HTTP request if you're driving this workflow from an AI Agent node."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "govcon-financial-intelligence-suite": {
+      "url": "https://mcp.apify.com/?actors=edmarsantos/us-gov-rfp-grant-radar,edmarsantos/us-gov-award-competitor-intel,edmarsantos/sec-edgar-filings-mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
