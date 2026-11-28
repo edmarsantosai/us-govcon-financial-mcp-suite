@@ -1,0 +1,25 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - apifyToken
+    properties:
+      apifyToken:
+        type: string
+        title: Apify API Token
+        description: >-
+          Your Apify API token (free, from https://console.apify.com/account/integrations).
+          Used to run the SAM.gov/Grants.gov, USAspending.gov, and SEC EDGAR Actors
+          this server wraps on a pay-per-event basis.
+  commandFunction: |-
+    (config) => ({
+      command: "node",
+      args: ["dist/index.js"],
+      env: {
+        APIFY_TOKEN: config.apifyToken
+      }
+    })
+build:
+  dockerfile: null
+  dockerBuildPath: null

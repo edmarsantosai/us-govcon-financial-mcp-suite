@@ -1,10 +1,10 @@
 # 🇺🇸 US GovCon & Financial Intelligence MCP Suite
 
-**Three Model Context Protocol (MCP) servers that give Claude Desktop, Cursor, Windsurf, n8n, and Make.com direct, live access to US federal contracting, federal award, and SEC financial data — with no scraping, no API keys to manage, and no custom integration code.**
+**An open-source Model Context Protocol (MCP) server, plus a ready-made integration kit, that give Claude Desktop, Cursor, Windsurf, n8n, and Make.com direct, live access to US federal contracting, federal award, and SEC financial data — with no scraping, no raw API keys to manage, and no custom integration code.**
 
-> This repository is a **showcase and integration kit**, not source code. Each Actor below is a fully managed, pay-per-event MCP server hosted and run on [Apify](https://apify.com). You connect to them through [`mcp.apify.com`](https://mcp.apify.com) and only pay for the data you actually pull — there is nothing to deploy, host, or maintain.
+> This repository ships a small, **100% open-source MCP server** (`src/index.ts`, MIT-licensed) exposing 3 tools over stdio. Each tool call proxies to one of three managed, pay-per-event Apify Actors that do the actual data-fetching — you run the lightweight wrapper locally (or via any MCP-compatible client) and only pay Apify for the data you actually pull. No scraper code, government API keys, or data-normalization logic to maintain yourself. Prefer a fully hosted, zero-install option? The same 3 tools are also reachable directly through [`mcp.apify.com`](https://mcp.apify.com) — see [Option B](#-option-b--fully-hosted-no-install-connect-via-mcpapifycom) below.
 
-[![MCP](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-6E56CF)](https://modelcontextprotocol.io) [![Apify](https://img.shields.io/badge/Hosted%20on-Apify-00C0B5)](https://apify.com) [![Claude Desktop](https://img.shields.io/badge/Works%20with-Claude%20Desktop-D97757)](https://claude.ai/download) [![Cursor](https://img.shields.io/badge/Works%20with-Cursor-000000)](https://cursor.com) [![n8n](https://img.shields.io/badge/Works%20with-n8n-EA4B71)](https://n8n.io)
+[![MCP](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-6E56CF)](https://modelcontextprotocol.io) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Apify](https://img.shields.io/badge/Backend-Apify-00C0B5)](https://apify.com) [![Claude Desktop](https://img.shields.io/badge/Works%20with-Claude%20Desktop-D97757)](https://claude.ai/download) [![Cursor](https://img.shields.io/badge/Works%20with-Cursor-000000)](https://cursor.com) [![n8n](https://img.shields.io/badge/Works%20with-n8n-EA4B71)](https://n8n.io)
 
 ---
 
@@ -22,26 +22,66 @@ Chained together, they cover the **entire GovCon capture lifecycle**: find the o
 
 ---
 
-## ⚡ Quick Start — connect all 3 Actors in Claude Desktop or Cursor in under a minute
+## ⚡ Option A — run the open-source MCP server locally (recommended)
 
-All three Actors are reachable through a single MCP endpoint via Apify's hosted MCP gateway:
+This is the code in this repository: a tiny (~150 line), dependency-light MCP server (`src/index.ts`) built on the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk). It exposes 3 MCP tools over stdio and proxies each call to the matching Apify Actor via `POST /v2/acts/{actor}/run-sync-get-dataset-items`.
+
+```bash
+git clone https://github.com/edmarsantos/us-govcon-financial-mcp-suite.git
+cd us-govcon-financial-mcp-suite
+npm install
+npm run build
+```
+
+Then point your MCP client at `node dist/index.js` with your Apify token in the environment:
+
+```json
+{
+  "mcpServers": {
+    "us-govcon-financial-mcp": {
+      "command": "node",
+      "args": ["/absolute/path/to/us-govcon-financial-mcp-suite/dist/index.js"],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
+```
+
+Get a free Apify token from [Apify Console → Settings → Integrations](https://console.apify.com/account/integrations) — Claude Desktop goes in `claude_desktop_config.json`, Cursor in `.cursor/mcp.json`, same shape either way. Then ask your agent things like:
+
+- *"Find open federal cybersecurity RFPs with a deadline in the next 14 days, set aside for small businesses."*
+- *"Show me every contract Leidos has won in the last 12 months over $1M."*
+- *"Pull Palantir's most recent 8-K and 10-Q filings and summarize what changed."*
+
+The 3 exposed tools:
+
+| Tool | Does |
+|---|---|
+| `search_us_gov_rfps_and_grants` | Searches SAM.gov + Grants.gov for open opportunities by keyword, NAICS code, set-aside type |
+| `search_us_gov_contract_awards` | Searches USAspending.gov for contract/grant awards by keyword, NAICS code, or recipient name |
+| `get_sec_edgar_company_filings` | Pulls 10-K/10-Q/8-K/Form 4/S-1/DEF 14A filings for a company by ticker |
+
+**Also indexed on:** [Smithery.ai](https://smithery.ai) (via [`smithery.yaml`](./smithery.yaml)) and [Glama.ai](https://glama.ai) (via [`glama.json`](./glama.json)).
+
+---
+
+## 🌐 Option B — fully hosted, no install, connect via mcp.apify.com
+
+Prefer zero local setup? All three Actors are also reachable through a single MCP endpoint via Apify's hosted MCP gateway — no Node runtime or build step on your machine:
 
 ```
 https://mcp.apify.com/?actors=edmarsantos/us-gov-rfp-grant-radar,edmarsantos/us-gov-award-competitor-intel,edmarsantos/sec-edgar-filings-mcp
 ```
 
-1. Get a free Apify token from [Apify Console → Settings → Integrations](https://console.apify.com/account/integrations).
-2. Copy the ready-made config for your client:
-   - **Claude Desktop:** [`mcp/claude_desktop_config.json`](./mcp/claude_desktop_config.json) → paste into your `claude_desktop_config.json`.
-   - **Cursor:** [`mcp/cursor_mcp.json`](./mcp/cursor_mcp.json) → paste into `~/.cursor/mcp.json` (or your project's `.cursor/mcp.json`).
-   - **Windsurf / Make.com / any MCP-compatible client:** point it at the same `mcp.apify.com` URL above with your Apify token as a Bearer token.
-3. Replace `YOUR_APIFY_TOKEN` with your real token, then restart your client.
-4. Ask your agent things like:
-   - *"Find open federal cybersecurity RFPs with a deadline in the next 14 days, set aside for small businesses."*
-   - *"Show me every contract Leidos has won in the last 12 months over $1M."*
-   - *"Pull Palantir's most recent 8-K and 10-Q filings and summarize what changed."*
+Copy the ready-made config for your client:
 
-No local server, no Docker, no Python/Node runtime required on your machine — the actual Actor code runs on Apify's infrastructure.
+- **Claude Desktop:** [`mcp/claude_desktop_config.json`](./mcp/claude_desktop_config.json) → paste into your `claude_desktop_config.json`.
+- **Cursor:** [`mcp/cursor_mcp.json`](./mcp/cursor_mcp.json) → paste into `~/.cursor/mcp.json` (or your project's `.cursor/mcp.json`).
+- **Windsurf / Make.com / any MCP-compatible client:** point it at the same `mcp.apify.com` URL above with your Apify token as a Bearer token.
+
+Replace `YOUR_APIFY_TOKEN` with your real token, then restart your client.
 
 ---
 
@@ -123,14 +163,20 @@ All three Actors are monetized with Apify's **Pay-Per-Event (PPE)** pricing mode
 ```
 us-govcon-financial-mcp-suite/
 ├── README.md                              — this file
+├── package.json                           — MCP server package (name: us-govcon-financial-mcp)
+├── tsconfig.json                           — TypeScript build config
+├── smithery.yaml                          — Smithery.ai server manifest
+├── glama.json                              — Glama.ai server manifest
+├── src/
+│   └── index.ts                           — MCP server: 3 tools, stdio transport, proxies to Apify
 ├── mcp/
-│   ├── claude_desktop_config.json         — copy-paste MCP config for Claude Desktop
-│   └── cursor_mcp.json                    — copy-paste MCP config for Cursor
+│   ├── claude_desktop_config.json         — copy-paste MCP config for Claude Desktop (hosted option)
+│   └── cursor_mcp.json                    — copy-paste MCP config for Cursor (hosted option)
 └── n8n/
     └── govcon-full-intelligence-pipeline.json  — importable n8n workflow chaining all 3 Actors
 ```
 
-This repo intentionally contains **no Actor source code** — each Actor is closed-source, hosted, and monetized on the Apify platform. This is a discovery and integration kit only: configs, workflows, and documentation to help you (or your AI agent) start using the three Actors in under a minute.
+The MCP server (`package.json`, `src/`, `smithery.yaml`, `glama.json`) is **100% open-source and MIT-licensed** — read it, fork it, self-host it. It contains no government data logic of its own; every tool call is a thin, auditable proxy to one of the three Apify Actors below, which do the actual SAM.gov/Grants.gov/USAspending.gov/SEC EDGAR fetching and normalization and are billed pay-per-event on Apify.
 
 ---
 
@@ -142,4 +188,4 @@ MCP server, Model Context Protocol, Apify Actor, SAM.gov API, Grants.gov API, US
 
 ## License & ownership
 
-This repository (README, configs, and workflow templates) is provided as-is for integration purposes. The three Actors it links to are proprietary, independently maintained, and monetized Apify Actors owned by [edmarsantos](https://apify.com/edmarsantos). Using them requires an Apify account and billing enabled for Pay-Per-Event Actors.
+The MCP server code in this repository (`package.json`, `src/`, `tsconfig.json`, `smithery.yaml`, `glama.json`) is **MIT-licensed** — see [`LICENSE`](./LICENSE). The README, configs, and workflow templates are provided as-is for integration purposes. The three Apify Actors this server proxies to are proprietary, independently maintained, and monetized Apify Actors owned by [edmarsantos](https://apify.com/edmarsantos). Using them requires an Apify account, an `APIFY_TOKEN`, and billing enabled for Pay-Per-Event Actors.
