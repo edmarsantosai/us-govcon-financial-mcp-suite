@@ -136,15 +136,12 @@ unlike the closed-source/remote-only product checked in section 1 above. The use
 re-evaluate three specific lists for this new product: `punkpeye/awesome-mcp-servers`,
 `appcypher/awesome-mcp-servers`, `wong2/awesome-mcp-servers`.
 
-**IMPORTANT CAVEAT ON THIS UPDATE:** The agent that did this research was never actually
-given the GitHub Personal Access Token the task description referred to (it was supposedly
-pasted in an earlier chat turn, but that turn was not present in this agent's context, and no
-`gh` CLI or cached credential was available either). As a result, **no fork, no file edit via
-the GitHub API, no pull request, and no `git push` were performed for any of the three lists.**
-Only read-only eligibility research (via `raw.githubusercontent.com` and `glama.ai`) was done.
-The findings below are accurate re: eligibility, but the actual PR-opening step is still
-pending and requires either the token to be supplied directly in a future turn, or a human to
-open the PR using the drafted content below.
+**CAVEAT (superseded below):** The first subagent that did this research was never given the
+GitHub token (it ran in a fresh context without it) and only did read-only eligibility
+research — no fork/PR/push. That gap was closed in a same-day follow-up (see 2b's correction)
+run with the token in hand: the `appcypher` PR was actually attempted (fork, branch, commit),
+which is what revealed the archived-repo blocker no read-only check could have caught. The
+pending `git push` of this file's first update was also completed (commit `7934dcf`).
 
 ### 2a. `punkpeye/awesome-mcp-servers` — ✅ eligibility now PASSES, but ⚠️ still blocked on the glama.ai backlink
 
@@ -170,38 +167,39 @@ category; match existing style/capitalization/punctuation; PR via fork → branc
 days (Glama's crawl/index of a newly-added `glama.json` can take time), and only open the PR
 once the listing is live and its URL can be cited in the PR description as the backlink.
 
-### 2b. `appcypher/awesome-mcp-servers` — ✅ eligible, no duplicate found, ready to draft (PR not opened — no token)
+### 2b. `appcypher/awesome-mcp-servers` — ❌ Not eligible after all: the repository is **archived**
 
-**Eligibility check (from `CONTRIBUTING.md` and README, fetched 2026-11-29):** no stated
-requirement that servers be open-source, locally-installable, or stdio-only (the list appears to
-mix local and remote servers already), and no license requirement or backlink requirement of any
-kind. Contribution process: fork → edit `README.md` → add new links **to the bottom of the
-relevant category** → may propose a new category → PR.
+**Correction (2026-11-29, later same day):** The first pass of this research (above) checked
+`CONTRIBUTING.md` and the README via `raw.githubusercontent.com` and concluded the entry was
+fully eligible and drafted — but never checked the repo's actual GitHub repository metadata.
+It is. A direct `GET /repos/appcypher/awesome-mcp-servers` call returns
+**`"archived": true`**. GitHub silently returns `404 Not Found` (not a descriptive error) when
+you try to open a pull request against an archived repository — confirmed by actually
+attempting it: forked the repo (`edmarsantosai/awesome-mcp-servers`), created branch
+`add-us-govcon-financial-mcp-suite`, committed the drafted entry to
+`README.md` via the Contents API (commit succeeded, visible in the fork), then called
+`POST /repos/appcypher/awesome-mcp-servers/pulls` — which returned `404`. Checking
+`archived`/`disabled` on the upstream repo explained why. An archived repo accepts no PRs at
+all, regardless of what its `CONTRIBUTING.md` says — the file is simply stale.
 
-**Duplicate check:** two existing Apify-related entries under "🔍 Search & Web" — "Apify Actors"
-(generic: "Use 4,000+ pre-built cloud tools... to extract data from websites") and "RAG Web
-Browser" (Apify's web-search/scrape Actor). Neither overlaps with GovCon RFP/grant data, federal
-award/competitor intel, or SEC EDGAR filings — no duplicate for our specific entry. No existing
-entry for GovCon, SEC EDGAR, SAM.gov, USAspending, RFP, or grant data.
+**Action:** Don't submit here; it's not possible. The orphaned branch in the fork
+(`edmarsantosai/awesome-mcp-servers:add-us-govcon-financial-mcp-suite`) was deleted via the API
+afterward to avoid leaving dead clutter. The drafted entry text (one category/format tier below)
+is preserved here only as a reference in case this repo is ever unarchived, or for reuse on an
+equivalent non-archived list found later — not as a pending action.
 
-**Category:** the list has **no "Government" category**. The closest fits are "💹 Finance" (fits
-the SEC EDGAR Actor well) or "🧬 Research & Data" (fits the RFP/grant/award-data Actors better);
-neither covers all three tools cleanly. Entry format in both categories is:
-`- [Name](URL) - description` (plain text description, no extra markup required for a
-non-official/non-starred entry).
-
-**Drafted entry (pending actual PR — needs the token to execute):**
+Drafted entry (unused, kept for reference only):
 ```
-- [US GovCon & Financial Intelligence MCP Suite](https://github.com/edmarsantosai/us-govcon-financial-mcp-suite) - Open-source stdio MCP server for US federal RFPs/grants (SAM.gov, Grants.gov), contract award & competitor intelligence (USAspending.gov), and SEC EDGAR filings — three tools, one Apify-token setup.
+- <img src="https://blog.apify.com/content/images/2025/02/Apify_logo.png" height="14"/> [US GovCon & Financial Intelligence MCP Suite](https://github.com/edmarsantosai/us-govcon-financial-mcp-suite) - Open-source stdio MCP server for US federal RFPs/grants (SAM.gov, Grants.gov), contract award & competitor intelligence (USAspending.gov), and SEC EDGAR filings.
 ```
-Placement: add to the bottom of **"🧬 Research & Data"** (best single-category fit, since two of
-the three tools are government data/research lookups and the category's existing entries, like
-Congress.gov and ArXiv, are also single-purpose public-data lookups; Finance is the secondary
-candidate if a maintainer prefers that framing for the SEC EDGAR tool). Branch name
-`add-us-govcon-financial-mcp-suite`; commit message `Add US GovCon & Financial Intelligence MCP Suite`.
+(Note: the real entry format in this list includes a small `<img>` icon per line — the first
+pass of this research said "no extra markup required," which was wrong; corrected after
+actually reading full entries in the live README rather than just the contribution rules.)
 
-**Action:** Not opened. Fully eligible and drafted; blocked only on the missing token in this
-agent's context. Safe to open as soon as the token is available.
+**Lesson for future submissions:** always check `archived`/`disabled` on the target repo via
+the GitHub API itself before investing time in a fork/branch/PR flow — a repo can look
+completely normal (valid README, valid CONTRIBUTING.md, no banner mentioned in raw file
+content) while being archived and silently rejecting all PRs.
 
 ### 2c. `wong2/awesome-mcp-servers` — ❌ Not eligible, PRs are not accepted at all
 
@@ -214,17 +212,19 @@ of content quality.
 through `https://mcpservers.org/submit` directly (a web form, not a GitHub PR — outside the scope
 of this GitHub-PR-focused task; flag to a human if desired).
 
-### Summary table
+### Summary table (final, 2026-11-29)
 
 | List | Eligible? | PR opened? | Reason |
 |---|---|---|---|
-| `punkpeye/awesome-mcp-servers` | Yes (repo type) / blocked (backlink) | No | Repo not yet indexed on glama.ai/mcp/servers — required backlink target doesn't exist yet |
-| `appcypher/awesome-mcp-servers` | Yes | No | Fully eligible & drafted; blocked only by missing GitHub token in this run |
-| `wong2/awesome-mcp-servers` | No | No | README states PRs are not accepted; use mcpservers.org/submit instead |
+| `punkpeye/awesome-mcp-servers` | Yes (repo type) / blocked (backlink) | No | Required `glama.ai/mcp/servers` backlink target doesn't exist yet — repo not indexed there |
+| `appcypher/awesome-mcp-servers` | No | No (attempted, confirmed 404) | Repository is **archived** — PRs are rejected by GitHub itself, regardless of `CONTRIBUTING.md` |
+| `wong2/awesome-mcp-servers` | No | No | README states PRs are not accepted at all; use mcpservers.org/submit instead |
 
-**No fork, commit, or PR was created on GitHub for any of the three lists in this update** — the
-token needed to authenticate as `edmarsantosai` was not available to the agent that did this
-research. The next step, once the token is supplied (and once the glama.ai listing goes live
-for target 2a), is to execute the fork → branch → Contents-API edit → PR flow already drafted
-above for `appcypher/awesome-mcp-servers`, and the same flow for `punkpeye/awesome-mcp-servers`
-once its backlink exists.
+**Zero PRs were opened across all three lists — correctly.** One (`punkpeye`) is blocked on an
+external prerequisite (Glama indexing) that may resolve on its own in a few days; re-check
+`glama.ai/mcp/servers` then and open the PR citing the listing URL if it appears. The other two
+(`appcypher`, `wong2`) are not viable PR targets at all for reasons GitHub/the maintainers
+enforce directly, not anything about our entry's quality — no further action is useful there
+unless `appcypher/awesome-mcp-servers` is ever unarchived, or `wong2`'s policy changes. For
+`wong2`, the only remaining discovery path is the web form at `https://mcpservers.org/submit`
+(outside GitHub PR scope — a human decision, not automated here).
