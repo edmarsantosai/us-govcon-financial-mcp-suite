@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.edmarsantosai/us-govcon-financial-mcp-suite",
+  "description": "Search US federal RFPs, contract awards, and SEC EDGAR filings via Apify MCP tools",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/edmarsantosai/us-govcon-financial-mcp-suite",
+    "source": "github",
+    "id": "1476103160"
+  },
+  "version": "0.1.0",
+  "website_url": "https://github.com/edmarsantosai/us-govcon-financial-mcp-suite",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?actors=edmarsantos/us-gov-rfp-grant-radar,edmarsantos/us-gov-award-competitor-intel,edmarsantos/sec-edgar-filings-mcp"
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "keywords": [
+        "mcp",
+        "model-context-protocol",
+        "govcon",
+        "sam.gov",
+        "grants.gov",
+        "usaspending",
+        "sec-edgar",
+        "federal-contracts",
+        "federal-rfp",
+        "competitor-intelligence",
+        "apify",
+        "claude-desktop",
+        "cursor",
+        "n8n"
+      ],
+      "long_description": "Open-source MCP server (and matching hosted mcp.apify.com endpoint) giving AI agents live, structured access to the full US GovCon capture lifecycle: open federal RFPs and grants from SAM.gov and Grants.gov, historical contract/grant award data and competitor intelligence from USAspending.gov (US Treasury), and SEC EDGAR financial filings (10-K/10-Q/8-K/Form 4/S-1/DEF 14A) for public contractors. Exposes 3 tools -- search_us_gov_rfps_and_grants, search_us_gov_contract_awards, get_sec_edgar_company_filings -- over stdio, proxying each call to a managed, pay-per-event Apify Actor so there is no scraper code, government API keys, or data-normalization logic to maintain. Works with Claude Desktop, Cursor, Windsurf, n8n, and Make.com."
+    }
+  }
+}
