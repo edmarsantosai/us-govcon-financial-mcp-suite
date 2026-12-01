@@ -5,10 +5,10 @@
   "description": "Open-source MCP server wrapper for the US GovCon & Financial Intelligence Apify Actor suite — federal RFPs/grants (SAM.gov + Grants.gov), federal contract awards (USAspending.gov), and SEC EDGAR filings, exposed as 3 MCP tools.",
   "license": "MIT",
   "author": "edmarsantos",
-  "homepage": "https://github.com/edmarsantos/us-govcon-financial-mcp-suite",
+  "homepage": "https://github.com/edmarsantosai/us-govcon-financial-mcp-suite",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/edmarsantos/us-govcon-financial-mcp-suite.git"
+    "url": "git+https://github.com/edmarsantosai/us-govcon-financial-mcp-suite.git"
   },
   "bin": {
     "us-govcon-financial-mcp": "dist/index.js"

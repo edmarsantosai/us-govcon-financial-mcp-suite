@@ -1,4 +1,7 @@
 node_modules/
 dist/
-*.log
 .env
+storage/
+apify_storage/
+*.log
+.DS_Store
